@@ -1,0 +1,87 @@
+// =====================================================================
+// DAX for the Power BI dashboard (same logic as dashboard/app.py)
+// Table name assumed: Salaries  (imported from data/processed/salaries_clean.csv)
+// Create each item below with  Modeling › New column  or  Modeling › New measure.
+// =====================================================================
+
+
+// ---------------------------------------------------------------------
+// CALCULATED COLUMNS  (Modeling › New column, on table Salaries)
+// ---------------------------------------------------------------------
+
+// Company location group, used by the "Company location" slicer
+Location = IF ( Salaries[is_us_company], "US", "Non-US" )
+
+// $10k salary band for the distribution chart (above $500k grouped in the last band)
+Salary Band = MIN ( FLOOR ( Salaries[salary_usd], 10000 ), 500000 )
+
+// Sort order for work arrangement (Column tools › Sort by column)
+Arrangement Order = SWITCH ( Salaries[work_arrangement], "On-site", 1, "Remote", 2, "Hybrid", 3 )
+
+
+// ---------------------------------------------------------------------
+// MEASURES  (Modeling › New measure; put them in table Salaries or a _Measures table)
+// ---------------------------------------------------------------------
+
+// --- basics / KPI tiles ---
+Records = COUNTROWS ( Salaries )
+
+Median Salary = MEDIAN ( Salaries[salary_usd] )
+
+P25 Salary = PERCENTILE.INC ( Salaries[salary_usd], 0.25 )
+
+P75 Salary = PERCENTILE.INC ( Salaries[salary_usd], 0.75 )
+
+Middle 50% Range =
+IF (
+    [Records] > 0,
+    FORMAT ( [P25 Salary] / 1000, "$#,0" ) & "k – " & FORMAT ( [P75 Salary] / 1000, "$#,0" ) & "k",
+    "–"
+)
+
+Remote Share =
+DIVIDE ( CALCULATE ( [Records], Salaries[work_arrangement] = "Remote" ), [Records] )
+
+
+// --- medians with the same minimum-sample rules as the Dash app ---
+Median (n≥30) = IF ( [Records] >= 30, [Median Salary] )
+
+Median (n≥50) = IF ( [Records] >= 50, [Median Salary] )
+
+Median (n≥100) = IF ( [Records] >= 100, [Median Salary] )
+
+
+// --- Q1: experience step-up (% over the previous level) ---
+Median Previous Level =
+VAR cur = SELECTEDVALUE ( Salaries[experience_order] )
+RETURN
+    CALCULATE (
+        [Median Salary],
+        REMOVEFILTERS ( Salaries[experience], Salaries[experience_order] ),
+        Salaries[experience_order] = cur - 1
+    )
+
+Step Up % =
+DIVIDE ( [Median Salary] - [Median Previous Level], [Median Previous Level] )
+
+
+// --- Q2: trend lines ---
+Median US Companies (n≥100) =
+CALCULATE ( [Median (n≥100)], Salaries[is_us_company] = TRUE () )
+
+Median All Companies (n≥100) = [Median (n≥100)]
+
+
+// --- Q4: comparison with the US ---
+Median US Benchmark =
+CALCULATE (
+    [Median Salary],
+    REMOVEFILTERS ( Salaries[company_country], Salaries[company_country_iso3] ),
+    Salaries[company_country] = "United States"
+)
+
+vs US % = DIVIDE ( [Median Salary], [Median US Benchmark] ) - 1
+
+// Bar colour: US in blue, other countries in gray (Format › Bars › Color › fx › Field value)
+Country Bar Color =
+IF ( SELECTEDVALUE ( Salaries[company_country] ) = "United States", "#2A78D6", "#C3C2B7" )
