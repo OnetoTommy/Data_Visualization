@@ -10,3 +10,7 @@ __pycache__/
 
 # Office lock files
 ~$*
+
+# Raw data is large (~850 MB) — re-create with: python src/download_data.py
+data/raw/nhtsa/
+data/raw/transport_canada/

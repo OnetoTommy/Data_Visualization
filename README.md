@@ -1,167 +1,193 @@
 # Data Visualization Course Project
 
-> **Status:** 🚧 In progress — data cleaning and exploratory analysis are done (`notebooks/`). The Power BI dashboard is next.
-
 ## 1. Overview
 
-**Topic: The Data & AI Job Market — What Drives Salaries? (2020–2025)**
+**Topic: Automotive Quality — Which Car Brands Build the Most Reliable Vehicles?**
+*Recalls and owner complaints for 29 global brands in the North American market*
 
-This project applies the skills and techniques from the Data Visualization course to a real-world dataset. The goal is to **tell a story with data**: ask meaningful research questions, answer them through analysis and visualization, and present the findings in an interactive **dashboard**.
+This project applies the skills and techniques from the Data Visualization course to real-world government data. The goal is to **tell a story with data**: ask meaningful research questions, answer them through analysis and visualization, and present the findings in an interactive **dashboard**.
 
 ### The Story
 
-Data and AI jobs are among the best-paid in tech, but pay varies widely from one job to the next. A Senior ML Engineer at a US company and an Entry-level Data Analyst elsewhere can differ by several hundred thousand dollars a year. This project uses **151k real salary records (2020–2025)** from the ai-jobs.net salary survey to find out which factors actually drive pay and how the market changed through the generative-AI boom. The factors examined are **job role, experience level, remote work, and geography**.
+Every year car makers recall hundreds of vehicle models for safety defects, and owners file tens of thousands of complaints with the US regulator. Brand reputations for quality ("Toyotas never break") are strong, but are they backed by the data? This project combines **4,848 US safety recalls (2010–2025)**, **279,045 owner complaints (2020–2024)**, **3,630 Canadian recalls** and **US sales for 29 brands** to compare Japanese, American, Korean and European brands on a fair, per-vehicle-sold basis. It also looks at what fails, how serious it is, and who catches the defects.
 
-The intended audience is students and early-career professionals planning a move into data or AI. The dashboard should help them answer: *"Which path pays off, and what is the market rewarding right now?"*
+The intended audience is car buyers and quality/reliability professionals. The dashboard should help them answer: *"Which brands have the fewest problems, what goes wrong with each one, and is the industry getting better?"*
 
 ### Project Goals
 
-- Acquire a large, real-world dataset and turn the raw records into an analysis-ready table.
+- Combine several large public datasets (US recalls, US complaints, Canadian recalls, US sales) into analysis-ready tables.
 - Ask focused research questions and answer each one with evidence from the data.
-- Explore the data with many chart types, then keep only the charts that are most informative.
-- Build an interactive **Power BI dashboard** that tells the story and lets viewers filter by role, experience, year, and location.
-- Draw conclusions the analysis supports, and state their limitations clearly (sampling skew, self-reported data).
+- Compare brands fairly by normalising counts by vehicles sold, so big brands are not penalised for their size.
+- Build an interactive dashboard (Plotly Dash, plus a Power BI version) that tells the story and lets viewers filter by year, brand origin, brand and vehicle system.
+- Draw conclusions the analysis supports, and state their limitations clearly.
 
 ### Skills Demonstrated
 
 | Area | Skills & Techniques | Tools |
 |------|---------------------|-------|
-| **Data acquisition** | Finding and assessing an open dataset; checking license, provenance, and coverage | GitHub, CSV |
-| **Data parsing & cleaning** | Profiling data quality; handling duplicate records with a justified strategy; mapping coded values (experience, country, company size) to readable labels; grouping 400+ free-text job titles into role families; detecting outliers; filtering to comparable subsets | Python, pandas |
-| **Exploratory data analysis** | Summary statistics; distributions; group comparisons using medians and IQRs; time trends; checking sample sizes before comparing groups | pandas, Plotly |
-| **Data visualization** | Choosing chart types for each question (box plots, bar charts, line charts, heatmaps, choropleth maps); color encoding; labeling; reducing clutter | Plotly |
-| **Dashboard design** | Data modeling; DAX measures; interactive slicers and cross-filtering; layout and visual hierarchy; KPI cards | Power BI |
-| **Data storytelling** | Framing research questions; turning findings into a narrative; supporting every claim with a visualization; communicating limitations | README, dashboard |
+| **Data acquisition** | Finding government open data; reading field documentation; scripted, reproducible downloads; compiling a sourced reference table (sales) | Python, NHTSA & Transport Canada open data |
+| **Data parsing & cleaning** | Parsing tab-delimited flat files with documented layouts; fixing data types and invalid codes (model year 9999, mileage 0, impossible dates); changing the grain (row → campaign × brand); harmonising three component taxonomies into one; keyword flags from free text | Python, pandas, regex |
+| **Data integration** | Joining recalls, complaints and sales on brand and year; normalising counts per 100k vehicles sold; avoiding double counting of shared campaigns | pandas |
+| **Exploratory data analysis** | Trends; rate comparisons; shares within groups; rank correlation; distributions (box plots) | pandas, Plotly |
+| **Data visualization** | Choosing chart types per question (bar, stacked bar, line, scatter/bubble, heatmap, box plot); colour by job (categorical origin palette checked for colour-vision deficiency, single-hue sequential scale); direct labels; reducing clutter | Plotly |
+| **Dashboard design** | Linked filters; "ignore the dimension you plot" filtering; highlight instead of hide; KPI tiles; brand drill-down | Plotly Dash, Power BI (DAX) |
+| **Data storytelling** | Framing research questions; one finding per section; stating caveats next to the claim they affect | README, dashboard |
 
-**Author:** Xing Chen
+**Team:** Ke Zhang, Xingguang (Tom) Chen
 **Course:** Data Visualization, Northeastern University
 
 ## 2. Project Requirements
 
 | # | Requirement | Status |
 |---|-------------|--------|
-| 1 | Find a real-world dataset online | ☑ |
-| 2 | Parse, clean, and analyze the data | ☑ |
-| 3 | Create a variety of visualizations (exploratory) | ☑ |
-| 4 | Ask and answer interesting research questions | ☑ |
-| 5 | Build a dashboard that conveys the findings and answers the questions | ☐ |
-| 6 | Present only the informative graphs; conclusions supported by analysis | ☐ |
+| 1 | Find a real-world dataset online | ☑ NHTSA recalls & complaints, Transport Canada recalls, public sales figures |
+| 2 | Parse, clean, and analyze the data | ☑ `notebooks/01_cleaning.ipynb` |
+| 3 | Create a variety of visualizations (exploratory) | ☑ 17 charts in `notebooks/02_eda.ipynb` |
+| 4 | Ask and answer interesting research questions | ☑ Q1–Q5 below |
+| 5 | Build a dashboard that conveys the findings and answers the questions | ☑ `dashboard/app.py` (Power BI guide in `powerbi/`) |
+| 6 | Present only the informative graphs; conclusions supported by analysis | ☑ 11 of the 17 charts kept, plus a brand drill-down (see the chart inventory in `02_eda.ipynb`) |
 
 ## 3. Dataset
 
-- **Name:** AI/ML & Data Salaries (ai-jobs.net / foorilla)
-- **Source / URL:** <https://github.com/foorilla/ai-jobs-net-salaries> (raw file: `salaries.csv`)
-- **License / Terms of use:** CC0 1.0 (public domain)
-- **Size:** 151,445 rows × 11 columns (snapshot downloaded 2026-11-20 → `data/raw/salaries.csv`)
-- **Time span / Coverage:** 2020–2025, global (~89% of records are US-based companies)
-- **Why this dataset:** It is a large, real, regularly updated salary survey for the exact field this course prepares us for. It has categorical, numeric, temporal, and geographic dimensions, which supports a variety of chart types.
+| Source | What it contains | Coverage used | Size (raw) |
+|---|---|---|---|
+| [NHTSA recalls flat file](https://www.nhtsa.gov/nhtsa-datasets-and-apis) (`FLAT_RCL_POST_2010`) | Every US safety recall: make, model, model year, component, units affected, who initiated it, production dates, defect text, consumer advisories | Report years 2010–2025 | 248,926 rows, 315 MB |
+| [NHTSA consumer complaints](https://www.nhtsa.gov/nhtsa-datasets-and-apis) (`COMPLAINTS_RECEIVED_2020-2024`) | Owner-filed safety complaints: make, model, component, crash / fire / injury / death flags, narrative | Received 2020–2024 | 418,885 rows, 327 MB |
+| [Transport Canada recalls database](https://open.canada.ca/data/en/dataset/1ec92326-47ef-4110-b7ca-959fab03f96d) | Canadian recalls: make, model, system, units affected, initiated by manufacturer or Transport Canada | 2010–2025 | 147,678 rows, 205 MB |
+| US sales by brand (`data/external/us_sales_by_brand.csv`) | Annual US new-vehicle sales for the 29 brands, compiled from manufacturers' year-end sales releases (one source URL per row); Tesla figures are Kelley Blue Book / Cox Automotive estimates | 2020–2024 | 145 rows |
+
+The raw files are too large for Git; `python src/download_data.py` downloads them into `data/raw/`.
+
+**Scope:** 29 light-vehicle brands.
+- **Japan:** Toyota, Lexus, Honda, Acura, Nissan, Infiniti, Subaru, Mazda, Mitsubishi
+- **United States:** Ford, Lincoln, Chevrolet, GMC, Buick, Cadillac, Jeep, Ram, Dodge, Chrysler, Tesla
+- **South Korea:** Hyundai, Kia, Genesis
+- **Europe:** BMW, Mercedes-Benz, Volkswagen, Audi, Porsche, Volvo
+
+RVs, trailers, buses, heavy trucks, motorcycles, tires and child seats are excluded.
 
 ### Key Variables
 
-| Column | Type | Description |
-|--------|------|-------------|
-| `work_year` | int | Year the salary was paid |
-| `experience_level` | category | `EN` Entry / `MI` Mid / `SE` Senior / `EX` Executive |
-| `employment_type` | category | `FT` Full-time / `PT` Part-time / `CT` Contract / `FL` Freelance |
-| `job_title` | text | Job title (422 distinct values) |
-| `salary` | int | Gross salary in original currency |
-| `salary_currency` | category | ISO 4217 currency code |
-| `salary_in_usd` | int | Salary converted to USD |
-| `employee_residence` | category | Employee's country of residence (ISO 3166 alpha-2) |
-| `remote_ratio` | int | `0` on-site / `50` hybrid / `100` fully remote |
-| `company_location` | category | Employer's country (ISO 3166 alpha-2) |
-| `company_size` | category | `S` <50 / `M` 50–250 / `L` >250 employees |
+| Variable | Source | Meaning |
+|---|---|---|
+| `campaign` | Recalls | NHTSA recall number (e.g. `24V051000`) |
+| `units_affected` | Recalls | Vehicles potentially affected (campaign-level) |
+| `initiator` | Recalls | *Manufacturer* or *Regulator* (NHTSA ODI/OVSC, or Transport Canada) |
+| `lag_years` | Recalls | Years from the start of production to the recall report |
+| `is_software` / `ota_remedy` | Recalls | Software defect / fixed by over-the-air update |
+| `system` | All | One of 13 harmonised vehicle systems (+ Other / unknown) |
+| `crash`, `fire`, `any_injury`, `any_death` | Complaints | Severity flags reported by the owner |
+| `phantom_braking` | Complaints | Narrative describes the car braking for no reason |
+| `units_sold` | Sales | US sales of the brand in that year |
+| `complaints_per_100k` | Derived | Complaints ÷ units sold × 100,000 |
 
 ### Initial Data-Quality Observations
 
-- **No missing values**, but **~79.5k fully identical rows**. With no record ID, these may be distinct people with the same profile rather than true duplicates, so we need to decide on a deduplication strategy and justify it.
-- **422 job titles**, including vague ones (`Engineer`, `Manager`, `Analyst`). These need to be grouped into role families (Data Science, Data Engineering, Analytics, ML/AI, Management, …).
-- **Very uneven years:** 2020–2021 have fewer than 300 rows combined, while 2024–2025 have more than 140k. Trend analysis should focus on 2022–2025 or flag low sample sizes.
-- **Geographic skew** toward the US, so country comparisons should only use countries with enough records.
-- **Coded values** (experience level, country codes, company size) need to be mapped to readable labels.
-- **Outliers:** salaries range from $15k to $800k. These need to be checked before averaging (prefer the median).
+- **Raw rows overstate recalls about 20×.** One raw recall row is campaign × make × model × model year × component, so we reshape to one row per campaign × brand.
+- **Production dates are often missing or wrong.** About 40% of recall campaigns have no production start date, and a few have impossible ones (e.g. year 0209); lag statistics use only valid dates.
+- **Some values are codes for "unknown".** Model year `9999` means unknown, and complaint mileage `0` means not reported (65% of rows).
+- **The sources name components differently**, e.g. `SERVICE BRAKES, HYDRAULIC` vs `SERVICE BRAKES` vs `Brakes`, so all three are mapped to one shared list.
+- **2026 is a partial year.** The files were downloaded in December 2026, so 2026 is excluded from trends.
 
 ## 4. Research Questions
 
-1. **Q1 — Role & experience:** Which job families pay the most, and how much does each step up in experience (Entry → Mid → Senior → Executive) add?
-2. **Q2 — Market trend:** How have salaries changed from 2022 to 2025? Have ML/AI roles grown faster than traditional data roles during the generative-AI boom?
-3. **Q3 — Remote work:** Is there a pay premium or penalty for remote work, and how has the share of remote jobs changed since the pandemic?
-4. **Q4 — Geography:** How large is the pay gap between the US and other countries, and does it hold at every experience level?
-
-Each question is tied to at least one visualization in the dashboard (see §6).
-
-> **Scope change after cleaning:** Q4 originally also asked about company size and about people working remotely for foreign companies.
-> Both were dropped because the data can't support them: 97% of records are medium-sized companies, and only 135 people live outside their employer's country.
+| # | Question | Main charts |
+|---|---|---|
+| **Q1** | **Trend** – Are recalls becoming more frequent or larger, and are software defects a growing share? | campaigns per year; vehicles covered (air bags highlighted); software & OTA share |
+| **Q2** | **Brand performance** – Once adjusted for sales, which brands generate the most complaints and recalls? Do Japanese, American, Korean and European brands differ? | complaints per 100k sold by brand; by origin; recalls vs complaints scatter |
+| **Q3** | **Failure profile** – Which vehicle systems fail, and does each brand have its own weak spot? | complaints vs recalls by system; brand × system heatmap; brand spotlight (e.g. Toyota) |
+| **Q4** | **Severity & response** – Which brands have the most serious problems, and who catches defects — the brand or the regulator — and how fast? | severe-complaint share; production-to-recall lag by initiator |
+| **Q5** | **Second market** – Do brands look the same in Canada's recall data? | US vs Canada recalls per brand |
 
 ## 5. Methodology
 
 ### 5.1 Data Cleaning & Preprocessing (`notebooks/01_cleaning.ipynb`)
-- **Missing values:** none in the raw data; dtypes were already correct.
-- **Duplicates:** 79,532 identical rows are **kept but flagged** (`is_exact_duplicate`). Only 2.4% of them sit next to an identical row, and they are mostly round salaries for very common profiles, so they look like different people rather than double entries. Dropping them changes medians by at most ~6%, and every key finding was re-checked without them.
-- **Filtering:** kept full-time records only (removed 904 part-time, contract, and freelance rows) → **150,541 rows**.
-- **Label mapping:** experience, company size, and remote ratio codes were mapped to readable labels with sort-order columns. ISO country codes were mapped to names and ISO-3 codes (for maps).
-- **Job titles:** 419 free-text titles were grouped into **10 role families** with ordered keyword rules (`data/processed/job_title_mapping.csv`). Generic one-word titles (*Engineer*, *Analyst*, *Manager*, …; 22% of rows) are flagged with `title_is_generic`.
-- **Outliers:** flagged (`is_outlier`) using 1.5 × IQR on log salary within each experience level, not removed. All comparisons use medians.
-- **Output:** `data/processed/salaries_clean.csv` (24 columns; data dictionary at the end of the notebook).
+
+1. Load the tab-delimited NHTSA files with column names from the official field lists; read everything as text, then convert types.
+2. Keep vehicle records of the 29 brands; tag each brand with origin and parent group.
+3. Parse `YYYYMMDD` dates; set unknown codes to missing; drop production-to-recall lags outside 0–30 years.
+4. Map every component label to 13 shared systems.
+5. Derive these fields:
+   - `is_software` and `ota_remedy` (a word-bounded regex, so "Toy**ota**" doesn't count as OTA);
+   - `initiator` and `lag_years`;
+   - the phantom-braking flag.
+6. Reshape the tables:
+   - recalls → one row per campaign × brand (units are never summed across brands of the same campaign);
+   - complaints → one row per complaint;
+   - plus long tables of systems for both.
+7. Join with US sales to get `brand_year_us.csv` with complaints and recalls per vehicle sold.
 
 ### 5.2 Exploratory Data Analysis (`notebooks/02_eda.ipynb`)
-- 14 interactive Plotly charts across the four questions: histogram, bar, box, heatmap, line, stacked bar, grouped bar, choropleth.
-- Groups are only shown when they have enough records (thresholds are stated on each chart), and 2020–2021 are excluded from trend analysis (< 300 records).
-- Robustness checks: findings were re-run without duplicate rows and without generic titles, and the trend was re-checked for Senior roles at US companies only (controlling for a shift in the experience mix).
-- The notebook ends with a **chart inventory** saying which charts go to the dashboard and why the rest were left out.
+
+Seventeen charts, at least two per question. Brand comparisons always use rates per vehicle sold, pooled over 2020–2024 to smooth year-to-year swings. Every claim in the findings is computed in the notebook.
 
 ### 5.3 Visualization & Dashboard
-- **Tools:** Python (pandas, Plotly) for cleaning and exploratory charts. Two dashboards are built from the same cleaned CSV in `data/processed/`: an interactive **Plotly Dash** app (`dashboard/app.py`) and a **Power BI** report (`powerbi/`).
-- **Design principles:** clear titles and labels, consistent color encoding, appropriate chart type for each question, minimal clutter, interactivity (filters, tooltips) where it adds insight.
+
+- **Python dashboard (`dashboard/app.py`, Plotly Dash):** one page, one section per question, each opening with its finding.
+- **Power BI version (`powerbi/`):** step-by-step guide, theme and DAX measures that rebuild the same dashboard.
+- **Colour:** the four brand origins keep the same colour everywhere (blue Japan, orange United States, aqua South Korea, yellow Europe). The palette was checked with a colour-vision-deficiency validator; light colours always come with labels.
 
 ## 6. Findings
 
-| Question | Key Finding | Supporting Visualization |
-|----------|-------------|--------------------------|
-| **Q1** Role & experience | **ML/AI engineering pays the most** (\$180k median); analytics & BI (\$103k) and data governance (\$98k) pay the least. **Entry → Mid is the biggest raise (+49%)**, and later steps add less (+24%, +18%). Research roles start highest (\$145k at entry); software roles climb furthest (\$223k at executive level). | Median by role family (bar), median by experience (bar), role × experience heatmap |
-| **Q2** Market trend | Salaries **rose through 2024 and levelled off in 2025** (US median \$142k → \$154k → \$151k). **ML/AI pay jumped in 2023** (\$142k → \$184k) and has kept a ~\$75k lead over analytics, but it is no longer rising. The same pattern holds for Senior roles at US companies. | Median trend, all vs US (line), role-family trend (line) |
-| **Q3** Remote work | **No remote premium:** at US companies, remote pays 3–10% less than on-site at Entry–Senior level. **Remote jobs fell from 53% (2022) to ~20% (2024–25)**, and hybrid almost disappeared. | Work arrangement share by year (stacked bar), on-site vs remote by experience (grouped bar) |
-| **Q4** Geography | **The US pays the most:** \$152k median vs Canada \$120k (−21%), UK \$76k (−50%), India \$39k (−74%). The UK gap is 43–50% from Entry to Senior and narrows at Executive level. | World map, median by country (bar), US / Canada / UK by experience (line) |
+| # | Answer |
+|---|---|
+| **Q1** | **More frequent, not larger.** Campaigns per year rose ~2.5× (136–189 in 2010–2013 → 426 in 2025). Vehicles covered peaked at ~48M a year in 2014–2016 (GM ignition switches, then Takata air bags) and settled at ~28–38M. Software defects grew from <2% to ~14% of recalls, and ~6% are now fixed over the air. |
+| **Q2** | **Lexus (117) and Toyota (164) have the fewest complaints per 100k vehicles sold**, less than half the average of 376. Chrysler (909), Dodge (863) and Ford (576) have the most. By origin: Japan 266 < Europe 343 < US 450 < Korea 488. Recalls per vehicle sold rank brands differently (rank correlation ≈ 0.05): European premium brands recall 3–20× more per vehicle than mass-market brands but are not complained about more. |
+| **Q3** | Engines are the #1 complaint (17%) but only 5% of recalls; air bags and seat belts are the reverse. Clear weak spots: Kia (40%) and Hyundai (33%) engines, Subaru windshields (31%), Tesla driver assistance (32%; phantom braking peaked in 2022, 74% Tesla), Nissan transmissions (22%), Ram brakes (24%). Toyota has no dominant weak spot. |
+| **Q4** | Lexus (12.4%), Toyota (10.0%), BMW and Tesla (~9.6%) have the highest share of severe complaints (crash, fire, injury, death), though few complaints overall. Manufacturer-started recalls come 1.3 years after production starts; regulator-forced recalls 7.6 years after, and they cover ~27× more vehicles. |
+| **Q5** | **Brands look the same in Canada.** Recalls per brand correlate with the US at ρ = 0.92; the system mix is similar (r = 0.81). |
 
 ## 7. Conclusion
 
-**The story:** in the data & AI job market, pay depends mostly on **where** you work and **what** you specialize in, and less on *how* you work.
-Location is the largest single factor (a US job pays about twice as much as the same level in the UK). Role comes next: ML/AI engineering earns about 75% more than analytics.
-Experience matters most early on: the first promotion is worth more than any later one.
-The generative-AI boom shows up as a clear 2023 jump in ML/AI pay, but by 2025 the market as a whole has levelled off. Remote work has become rarer and doesn't pay more.
+On this evidence, Toyota and Lexus are the most reliable brands in North America:
+- the fewest owner complaints per vehicle sold;
+- the fewest recalls per vehicle sold of any high-volume brand;
+- no single dominant weak spot.
 
-**Limitations:**
-- The sample is self-reported and US-heavy (90% US companies), so results describe this survey's respondents rather than every data job worldwide.
-- There is no respondent ID, so identical rows can't be verified as duplicates. They are kept, and findings were re-checked without them.
-- Role families are rule-based groupings of free-text titles, and 22% of records have a generic one-word title.
-- The comparisons are descriptive (medians) and show association, not causation.
+Stellantis brands (Chrysler, Dodge, Jeep), Ford and the Hyundai–Kia pair generate the most complaints, and each has identifiable problem systems.
 
-**Future work:** add cost-of-living adjustment for country comparisons; track 2026 data as it is released; use job-posting data to check the remote-work trend.
+Industry-wide, three things stand out:
+- Recalls are more frequent than in 2010 but not larger.
+- Software is the fastest-growing defect category, and more of it is fixed over the air.
+- Defects that manufacturers don't catch themselves stay on the road years longer and affect far more vehicles.
+
+**Limitations.**
+- Complaints are self-reported by owners and are not verified defects; brands with few complaints show a higher *share* of severe ones.
+- Same-year US sales approximate each brand's fleet on the road; shrinking brands (Chrysler, Dodge) look worse than they are.
+- Tesla sales are third-party estimates; the Mercedes-Benz 2024 sales figure uses a changed definition.
+- All data is US except Q5. "Global" means global brands in the North American market.
 
 ## 8. Project Structure
 
 ```
 Project/
-├── README.md              # Project documentation (this file)
+├── README.md                  # Project documentation (this file)
+├── requirements.txt           # Python dependencies
+├── src/
+│   └── download_data.py       # Downloads the raw data into data/raw/
 ├── data/
-│   ├── raw/               # Original downloaded data (unmodified)
-│   │   └── salaries.csv
-│   └── processed/         # Cleaned data used by the dashboard
-│       ├── salaries_clean.csv
-│       └── job_title_mapping.csv
+│   ├── raw/                   # Original data (not in Git; created by download_data.py)
+│   │   ├── nhtsa/             # FLAT_RCL_POST_2010.txt, COMPLAINTS_RECEIVED_2020-2024.txt, RCL.txt, CMPL.txt
+│   │   └── transport_canada/  # vrdb_full_monthly.csv
+│   ├── external/
+│   │   └── us_sales_by_brand.csv    # US sales by brand 2020–2024, with sources
+│   └── processed/             # Clean tables used by the analysis and dashboards
+│       ├── recalls_us.csv           # campaign × brand
+│       ├── recall_systems_us.csv    # campaign × brand × system
+│       ├── complaints_us.csv        # one row per complaint
+│       ├── complaint_systems_us.csv # complaint × system
+│       ├── recalls_canada.csv       # Canadian recall × brand
+│       └── brand_year_us.csv        # brand × year with sales and rates
 ├── notebooks/
-│   ├── 01_cleaning.ipynb  # Data parsing & cleaning
-│   └── 02_eda.ipynb       # Exploratory analysis & draft charts
+│   ├── 01_cleaning.ipynb      # Data parsing & cleaning
+│   └── 02_eda.ipynb           # Exploratory analysis, findings, chart inventory
 ├── dashboard/
-│   ├── app.py             # Interactive Plotly Dash dashboard (Python version)
-│   └── assets/style.css   # Dashboard styling (loaded automatically by Dash)
-├── powerbi/               # Power BI version of the dashboard
-│   ├── POWERBI_GUIDE.md   # Step-by-step build guide (mirrors dashboard/app.py)
-│   ├── salary_theme.json  # Power BI theme with the dashboard palette
-│   ├── measures.dax       # Calculated columns and DAX measures to paste in
-│   └── dashboard.pbix     # Power BI Desktop file
-├── figures/               # Exported static charts
-└── requirements.txt       # Python dependencies
+│   ├── app.py                 # Interactive Plotly Dash dashboard
+│   └── assets/style.css       # Dashboard styling (loaded automatically by Dash)
+└── powerbi/                   # Power BI version of the dashboard
+    ├── POWERBI_GUIDE.md       # Step-by-step build guide (mirrors dashboard/app.py)
+    ├── auto_quality_theme.json  # Power BI theme with the dashboard palette
+    └── measures.dax           # Calculated tables, columns and DAX measures
 ```
 
 ## 9. How to Run
@@ -172,19 +198,27 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Run the notebooks in order: 01_cleaning → 02_eda
-jupyter notebook notebooks/
-# (in VS Code: open the notebook and select the .venv kernel)
+# 2. Download the raw data (~90 MB download, ~850 MB unzipped)
+python src/download_data.py
 
-# 3. Launch the Python dashboard, then open http://127.0.0.1:8050
+# 3. Run the notebooks in order: 01_cleaning → 02_eda
+jupyter notebook notebooks/
+
+# 4. Launch the dashboard, then open http://127.0.0.1:8050
 python dashboard/app.py
 ```
 
-The Dash dashboard has a sticky filter bar (year range, company location, experience, role family), four KPI tiles, and one section per research question, each starting with the finding in one sentence. Filters update every chart except the dimension a chart plots: for example, the role chart highlights the selected roles instead of hiding the others. Each card says which filters it ignores.
+The processed tables are committed, so you can skip steps 2–3 and open the dashboard directly.
 
-**Power BI dashboard:** open the `.pbix` file in `powerbi/` with Power BI Desktop (Windows). If the data source path doesn't match on your machine, point it to `data/processed/` via *Transform data → Data source settings*.
+How the dashboard works:
+- **Filter bar** (stays at the top while scrolling): year range, brand origin, brand and vehicle system.
+- **Layout:** four KPI tiles, then one section per research question.
+- **Filtering:** filters update every chart except the dimension a chart plots. For example, the brand ranking highlights the selected brands instead of hiding the others. Each card says which filters it ignores.
+- **Brand spotlight:** has its own brand picker (default: Toyota).
 
 ## 10. References
 
-- Dataset source: ai-jobs.net salary survey, via <https://github.com/foorilla/ai-jobs-net-salaries> (CC0 1.0)
-- Libraries / tools: [pandas](https://pandas.pydata.org/), [Plotly](https://plotly.com/python/), [pycountry](https://github.com/pycountry/pycountry), [Jupyter](https://jupyter.org/), [Power BI Desktop](https://powerbi.microsoft.com/desktop/)
+- NHTSA Office of Defects Investigation, recall and complaint flat files: <https://www.nhtsa.gov/nhtsa-datasets-and-apis> (field definitions: `RCL.txt`, `CMPL.txt`)
+- Transport Canada, Motor Vehicle Safety Recalls Database: <https://open.canada.ca/data/en/dataset/1ec92326-47ef-4110-b7ca-959fab03f96d>
+- US sales by brand: manufacturers' year-end US sales releases and best-selling-cars.com reproductions; Tesla estimates from Kelley Blue Book / Cox Automotive (per-row URLs in `data/external/us_sales_by_brand.csv`)
+- Libraries / tools: [pandas](https://pandas.pydata.org/), [Plotly](https://plotly.com/python/), [Dash](https://dash.plotly.com/), [Jupyter](https://jupyter.org/), [Power BI Desktop](https://powerbi.microsoft.com/desktop/)

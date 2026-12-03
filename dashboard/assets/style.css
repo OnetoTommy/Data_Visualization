@@ -129,6 +129,8 @@ body {
 }
 .grid.wide { grid-template-columns: 1fr; }
 .card.full { grid-column: 1 / -1; }
+.stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.inline-dd { max-width: 240px; margin: 4px 0 2px; font-size: 14px; }
 
 .card {
   min-width: 0;

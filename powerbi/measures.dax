@@ -1,87 +1,153 @@
 // =====================================================================
 // DAX for the Power BI dashboard (same logic as dashboard/app.py)
-// Table name assumed: Salaries  (imported from data/processed/salaries_clean.csv)
-// Create each item below with  Modeling › New column  or  Modeling › New measure.
+// Tables (imported from data/processed/, see POWERBI_GUIDE.md):
+//   Recalls          recalls_us.csv            one row per recall campaign × brand
+//   RecallSystems    recall_systems_us.csv     campaign × brand × system
+//   Complaints       complaints_us.csv         one row per owner complaint
+//   ComplaintSystems complaint_systems_us.csv  complaint × system
+//   Canada           recalls_canada.csv        Canadian recall × brand
+//   BrandYear        brand_year_us.csv         brand × year (2020–2024) with US sales
+//   Brands           (Power Query reference of BrandYear: brand, origin, origin_order)
+//   Years, Systems   (calculated tables below)
 // =====================================================================
 
 
 // ---------------------------------------------------------------------
-// CALCULATED COLUMNS  (Modeling › New column, on table Salaries)
+// CALCULATED TABLES  (Modeling › New table)
 // ---------------------------------------------------------------------
 
-// Company location group, used by the "Company location" slicer
-Location = IF ( Salaries[is_us_company], "US", "Non-US" )
+Years = SELECTCOLUMNS ( GENERATESERIES ( 2010, 2025, 1 ), "year", [Value] )
 
-// $10k salary band for the distribution chart (above $500k grouped in the last band)
-Salary Band = MIN ( FLOOR ( Salaries[salary_usd], 10000 ), 500000 )
-
-// Sort order for work arrangement (Column tools › Sort by column)
-Arrangement Order = SWITCH ( Salaries[work_arrangement], "On-site", 1, "Remote", 2, "Hybrid", 3 )
-
-
-// ---------------------------------------------------------------------
-// MEASURES  (Modeling › New measure; put them in table Salaries or a _Measures table)
-// ---------------------------------------------------------------------
-
-// --- basics / KPI tiles ---
-Records = COUNTROWS ( Salaries )
-
-Median Salary = MEDIAN ( Salaries[salary_usd] )
-
-P25 Salary = PERCENTILE.INC ( Salaries[salary_usd], 0.25 )
-
-P75 Salary = PERCENTILE.INC ( Salaries[salary_usd], 0.75 )
-
-Middle 50% Range =
-IF (
-    [Records] > 0,
-    FORMAT ( [P25 Salary] / 1000, "$#,0" ) & "k – " & FORMAT ( [P75 Salary] / 1000, "$#,0" ) & "k",
-    "–"
+Systems =
+DATATABLE (
+    "system", STRING, "system_order", INTEGER,
+    {
+        { "Engine & cooling", 1 }, { "Electrical & software", 2 }, { "Powertrain", 3 },
+        { "Brakes & stability", 4 }, { "Steering", 5 }, { "Fuel system", 6 },
+        { "Lighting & visibility", 7 }, { "Air bags", 8 }, { "Driver assistance", 9 },
+        { "Body & structure", 10 }, { "Suspension", 11 }, { "Seats & belts", 12 },
+        { "Wheels & tires", 13 }, { "Other / unknown", 14 }
+    }
 )
 
-Remote Share =
-DIVIDE ( CALCULATE ( [Records], Salaries[work_arrangement] = "Remote" ), [Records] )
 
+// ---------------------------------------------------------------------
+// CALCULATED COLUMNS  (Modeling › New column)
+// ---------------------------------------------------------------------
 
-// --- medians with the same minimum-sample rules as the Dash app ---
-Median (n≥30) = IF ( [Records] >= 30, [Median Salary] )
+// on Recalls and on RecallSystems — key that links a system row to its campaign × brand row
+Recalls[recall_key] = Recalls[campaign] & "|" & Recalls[brand]
+RecallSystems[recall_key] = RecallSystems[campaign] & "|" & RecallSystems[brand]
 
-Median (n≥50) = IF ( [Records] >= 50, [Median Salary] )
+// on Complaints — crash, fire, injury or death reported
+Complaints[severe] =
+    Complaints[crash] || Complaints[fire] || Complaints[any_injury] || Complaints[any_death]
 
-Median (n≥100) = IF ( [Records] >= 100, [Median Salary] )
-
-
-// --- Q1: experience step-up (% over the previous level) ---
-Median Previous Level =
-VAR cur = SELECTEDVALUE ( Salaries[experience_order] )
+// on Recalls — label for the air-bag highlight in the "vehicles covered" chart
+Recalls[recall_group] =
+VAR k = Recalls[recall_key]
 RETURN
-    CALCULATE (
-        [Median Salary],
-        REMOVEFILTERS ( Salaries[experience], Salaries[experience_order] ),
-        Salaries[experience_order] = cur - 1
+    IF (
+        CALCULATE ( COUNTROWS ( RecallSystems ),
+                    REMOVEFILTERS ( RecallSystems ),
+                    RecallSystems[recall_key] = k, RecallSystems[system] = "Air bags" ) > 0,
+        "Air-bag recalls", "All other recalls"
     )
 
-Step Up % =
-DIVIDE ( [Median Salary] - [Median Previous Level], [Median Previous Level] )
 
+// ---------------------------------------------------------------------
+// MEASURES  (Modeling › New measure; put them in a _Measures table)
+// ---------------------------------------------------------------------
 
-// --- Q2: trend lines ---
-Median US Companies (n≥100) =
-CALCULATE ( [Median (n≥100)], Salaries[is_us_company] = TRUE () )
+// --- recalls ---
+Recall Campaigns = DISTINCTCOUNT ( Recalls[campaign] )
 
-Median All Companies (n≥100) = [Median (n≥100)]
+// counts a shared campaign once per brand — use for brand comparisons
+Brand Recalls = COUNTROWS ( Recalls )
 
+// units affected is a campaign-level number: take it once per campaign
+Vehicles Covered =
+SUMX ( VALUES ( Recalls[campaign] ), CALCULATE ( MAX ( Recalls[units_affected] ) ) )
 
-// --- Q4: comparison with the US ---
-Median US Benchmark =
-CALCULATE (
-    [Median Salary],
-    REMOVEFILTERS ( Salaries[company_country], Salaries[company_country_iso3] ),
-    Salaries[company_country] = "United States"
+Vehicles Covered (M) = DIVIDE ( [Vehicles Covered], 1e6 )
+
+Software Share =
+DIVIDE ( CALCULATE ( [Recall Campaigns], Recalls[is_software] = TRUE () ), [Recall Campaigns] )
+
+OTA Share =
+DIVIDE ( CALCULATE ( [Recall Campaigns], Recalls[ota_remedy] = TRUE () ), [Recall Campaigns] )
+
+Regulator Share =
+DIVIDE ( CALCULATE ( [Recall Campaigns], Recalls[initiator] = "Regulator" ), [Recall Campaigns] )
+
+// medians over campaigns (not campaign × brand rows), as in the notebook
+Median Lag (years) =
+MEDIANX (
+    FILTER ( ADDCOLUMNS ( VALUES ( Recalls[campaign] ), "@lag", CALCULATE ( MAX ( Recalls[lag_years] ) ) ),
+             NOT ISBLANK ( [@lag] ) ),
+    [@lag]
 )
 
-vs US % = DIVIDE ( [Median Salary], [Median US Benchmark] ) - 1
+Median Vehicles per Campaign =
+MEDIANX ( VALUES ( Recalls[campaign] ), CALCULATE ( MAX ( Recalls[units_affected] ) ) )
 
-// Bar colour: US in blue, other countries in gray (Format › Bars › Color › fx › Field value)
-Country Bar Color =
-IF ( SELECTEDVALUE ( Salaries[company_country] ) = "United States", "#2A78D6", "#C3C2B7" )
+
+// --- complaints & sales (2020–2024) ---
+Complaints Count = COUNTROWS ( Complaints )
+
+Units Sold = SUM ( BrandYear[units_sold] )
+
+Complaints per 100k Sold = DIVIDE ( [Complaints Count], [Units Sold] ) * 100000
+
+// recalls only inside the sales window, so numerator and denominator match
+Recalls per Million Sold =
+DIVIDE (
+    CALCULATE ( [Brand Recalls], KEEPFILTERS ( Recalls[year] >= 2020 && Recalls[year] <= 2024 ) ),
+    [Units Sold]
+) * 1000000
+
+Severe Complaints = CALCULATE ( [Complaints Count], Complaints[severe] = TRUE () )
+
+Severe Share =
+IF ( [Complaints Count] >= 100, DIVIDE ( [Severe Complaints], [Complaints Count] ) )
+
+// average across all brands in view, for the reference line on the brand ranking
+Complaints per 100k (All Brands) =
+CALCULATE ( [Complaints per 100k Sold], REMOVEFILTERS ( Brands ) )
+
+
+// --- vehicle systems (share of mentions) ---
+Complaint Mentions = COUNTROWS ( ComplaintSystems )
+
+Complaint Mention Share =
+DIVIDE ( [Complaint Mentions],
+         CALCULATE ( [Complaint Mentions], REMOVEFILTERS ( Systems ), Systems[system] <> "Other / unknown" ) )
+
+// spotlight: the same share for all brands, ignoring the brand filters
+Complaint Mention Share (All Brands) =
+CALCULATE ( [Complaint Mention Share], REMOVEFILTERS ( Brands ) )
+
+Recall Mentions = COUNTROWS ( RecallSystems )
+
+Recall Mention Share =
+DIVIDE ( [Recall Mentions],
+         CALCULATE ( [Recall Mentions], REMOVEFILTERS ( Systems ), Systems[system] <> "Other / unknown" ) )
+
+
+// --- Canada ---
+Canada Recalls = COUNTROWS ( Canada )
+
+Canada Regulator Share =
+DIVIDE ( CALCULATE ( [Canada Recalls], Canada[initiator] = "Regulator" ), [Canada Recalls] )
+
+
+// --- colours (Format › Bars › Color › fx › Field value) ---
+Origin Color =
+SWITCH (
+    SELECTEDVALUE ( Brands[origin] ),
+    "Japan", "#2A78D6",
+    "United States", "#EB6834",
+    "South Korea", "#1BAF7A",
+    "Europe", "#EDA100",
+    "#C3C2B7"
+)
