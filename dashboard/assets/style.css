@@ -1,14 +1,20 @@
+/* Styles for the Dash dashboard (dashboard/app.py).
+   Dash automatically loads every .css file in the assets/ folder.
+   Class names below match the className="..." values used in app.py. */
+
+/* Design tokens: colours and font defined once as CSS variables, used as var(--name) below */
 :root {
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --hairline: rgba(11, 11, 11, 0.10);
-  --accent: #2a78d6;
-  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --page: #f9f9f7;                       /* page background (warm off-white) */
+  --surface: #fcfcfb;                    /* cards, KPI tiles and filter bar */
+  --ink: #0b0b0b;                        /* main text */
+  --ink-2: #52514e;                      /* secondary text */
+  --muted: #898781;                      /* subtitles, notes, labels */
+  --hairline: rgba(11, 11, 11, 0.10);    /* thin borders (10% black) */
+  --accent: #2a78d6;                     /* links; same blue as Japan in the charts */
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;   /* the operating system's UI font */
 }
 
+/* Width/height include padding and border, which makes sizes predictable */
 * { box-sizing: border-box; }
 
 body {
@@ -19,10 +25,11 @@ body {
   line-height: 1.5;
 }
 
+/* Centred content column, at most 1280 px wide */
 .page {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 32px 24px 48px;
+  padding: 32px 24px 48px;   /* top, left/right, bottom */
 }
 
 /* ---------- header ---------- */
@@ -30,22 +37,23 @@ body {
   margin: 0 0 6px;
   font-size: 30px;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.01em;   /* slightly tighter letters for a large heading */
 }
+/* One-line description under the title */
 .lede {
   margin: 0;
   color: var(--ink-2);
   font-size: 15px;
-  max-width: 760px;
+  max-width: 760px;          /* keep lines short enough to read comfortably */
 }
 
 /* ---------- filter bar ---------- */
 .filters {
-  position: sticky;
+  position: sticky;          /* stays at the top of the screen while scrolling */
   top: 0;
-  z-index: 10;
+  z-index: 10;               /* drawn above the charts that scroll underneath */
   display: grid;
-  grid-template-columns: 2fr 1fr 1.2fr 1.6fr;
+  grid-template-columns: 2fr 1fr 1.2fr 1.6fr;   /* Year slider gets the most room, then System, Brand, Origin */
   gap: 20px;
   align-items: end;
   margin: 24px 0 20px;
@@ -54,6 +62,7 @@ body {
   border: 1px solid var(--hairline);
   border-radius: 12px;
 }
+/* Small uppercase labels above each filter control */
 .filter label {
   display: block;
   margin-bottom: 6px;
@@ -63,6 +72,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+/* Styling for radio-button options (not used by the current layout; kept for a dcc.RadioItems filter) */
 .radio label {
   display: inline-flex;
   align-items: center;
@@ -76,6 +86,7 @@ body {
 }
 
 /* ---------- KPI tiles ---------- */
+/* Four equal columns of headline numbers */
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -88,68 +99,74 @@ body {
   border: 1px solid var(--hairline);
   border-radius: 12px;
 }
-.kpi-value {
+.kpi-value {                 /* the big number, e.g. "4,848" */
   font-size: 28px;
   font-weight: 650;
   color: var(--ink);
 }
-.kpi-label {
+.kpi-label {                 /* the caption under it */
   font-size: 13px;
   color: var(--muted);
 }
 
 /* ---------- sections ---------- */
+/* One section per research question (Q1–Q5) */
 .section { margin-top: 36px; }
 .section-head { max-width: 860px; margin-bottom: 14px; }
+/* The small "Q1" pill: light blue background, dark blue text */
 .tag {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 999px;      /* fully rounded ends */
   background: #cde2fb;
   color: #104281;
   font-size: 12px;
   font-weight: 600;
 }
-.section-head h2 {
+.section-head h2 {           /* the question */
   margin: 8px 0 4px;
   font-size: 22px;
   font-weight: 650;
 }
-.finding {
+.finding {                   /* the written answer under the question */
   margin: 0;
   color: var(--ink-2);
   font-size: 15px;
 }
-.finding strong { color: var(--ink); }
+.finding strong { color: var(--ink); }   /* the bold "Finding:" label */
 
+/* Responsive chart grid: as many columns of at least 480 px as fit (2 on a laptop, 1 on a phone) */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
   gap: 16px;
 }
-.grid.wide { grid-template-columns: 1fr; }
-.card.full { grid-column: 1 / -1; }
+.grid.wide { grid-template-columns: 1fr; }   /* single-column variant */
+.card.full { grid-column: 1 / -1; }          /* a card that spans the full row */
+/* Two cards stacked vertically in one grid cell (Q2: origin chart above the scatter) */
 .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* The spotlight brand dropdown inside its card */
 .inline-dd { max-width: 240px; margin: 4px 0 2px; font-size: 14px; }
 
+/* Chart card */
 .card {
-  min-width: 0;
+  min-width: 0;              /* lets the card shrink inside the grid instead of overflowing */
   padding: 18px 18px 10px;
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: 12px;
 }
-.card h3 {
+.card h3 {                   /* chart title */
   margin: 0;
   font-size: 16px;
   font-weight: 600;
 }
-.card .subtitle {
+.card .subtitle {            /* what the chart measures */
   margin: 2px 0 6px;
   font-size: 13px;
   color: var(--muted);
 }
-.card .note {
+.card .note {                /* small italic note, e.g. which filter the chart ignores */
   margin: 4px 0 4px;
   font-size: 12px;
   color: var(--muted);
@@ -157,6 +174,7 @@ body {
 }
 
 /* ---------- footer ---------- */
+/* Data sources and caveats, separated by a thin line */
 .footer {
   margin-top: 40px;
   padding-top: 16px;
@@ -167,11 +185,13 @@ body {
 .footer a { color: var(--accent); }
 
 /* ---------- small screens ---------- */
+/* Tablets: filters no longer sticky, filters and KPIs in two columns */
 @media (max-width: 900px) {
   .page { padding: 20px 16px 32px; }
   .filters { position: static; grid-template-columns: 1fr 1fr; }
   .kpis { grid-template-columns: 1fr 1fr; }
 }
+/* Phones: one filter per row and a smaller title */
 @media (max-width: 520px) {
   .filters { grid-template-columns: 1fr; }
   .header h1 { font-size: 24px; }
